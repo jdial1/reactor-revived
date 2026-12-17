@@ -1,7 +1,7 @@
 // The bare bench's proof: two input sequences from one start, two outcomes.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { newBench, step, tap, heatLoad, incomeRate, usable, goalOf, GOAL, FINAL_GOAL } from "../www/js/bare-core.js";
+import { newBench, step, tap, heatLoad, incomeRate, usable, goalOf, hullWarning, GOAL, FINAL_GOAL } from "../www/js/bare-core.js";
 import { tileAt, ROWS, COLS } from "../www/js/sim.js";
 
 const BLOCK = [[5, 3], [5, 4], [6, 3], [6, 4]];
@@ -266,4 +266,28 @@ test("at the first goal, selling a grid of pairs to build duals beats adding dua
 	const rebuild = race(rebuilt, duals([1, 3, 5, 7, 9]));
 	assert.ok(add < keep, `adding duals (${add}) beats keeping pairs (${keep})`);
 	assert.ok(rebuild < add, `rebuilding (${rebuild}) beats adding (${add})`);
+});
+
+test("the hull warning shows over the rated heat, before the meltdown, and not after it", () => {
+	// The rush: the block's 36 heat against 32 of venting fills the hull.
+	const b = newBench();
+	for (const [r, c] of BLOCK) tap(b, r, c, "uranium1");
+	for (const [r, c] of RING) tap(b, r, c, "vent1");
+	assert.equal(hullWarning(b), false);
+	let first = null;
+	while (!b.lost && b.ticks < 400) {
+		step(b);
+		if (first == null && hullWarning(b)) first = b.ticks;
+	}
+	assert.ok(first != null && first < b.lost, `warned at tick ${first}, melted at ${b.lost}`);
+	assert.equal(hullWarning(b), false, "a meltdown says so itself");
+	// A hot hull with room in the vents comes back under the line: the warning goes.
+	const c = newBench();
+	for (const [r, col] of LINE_VENTS) tap(c, r, col, "vent1");
+	for (const [r, col] of [[5, 3], [5, 4]]) tap(c, r, col, "uranium1");
+	c.s.heat = 1500;
+	assert.equal(hullWarning(c), true);
+	for (let n = 0; n < 300; n++) step(c);
+	assert.equal(hullWarning(c), false);
+	assert.equal(c.lost, null);
 });

@@ -1,5 +1,5 @@
 // The bare bench page: draw the core, take taps and keys. Rules live in bare-core.js.
-import { newBench, step, tap, heatLoad, incomeRate, usable, goalOf, meltLine, GOAL, TICK_MS } from "./bare-core.js";
+import { newBench, step, tap, heatLoad, incomeRate, usable, goalOf, hullWarning, meltLine, GOAL, TICK_MS } from "./bare-core.js";
 import { tileAt, ROWS, COLS } from "./sim.js";
 import { artFor } from "./art.js";
 // Whole dollars: on the bench money stays in the thousands, where "$1.609K"
@@ -69,10 +69,15 @@ function draw() {
 	$("#earned").classList.toggle("zero", rate <= 0 && s.tiles.some((t) => t.id));
 	$("#tick").textContent = `tick ${b.ticks}${paused ? " (paused)" : ""}`;
 	$("#hull i").style.width = `${Math.min(100, (s.heat / meltLine(s)) * 100)}%`;
+	const warn = hullWarning(b);
+	$("#hull").classList.toggle("warn", warn);
+	$("#hullnum").textContent = `hull ${fmt(s.heat)} / ${fmt(meltLine(s))}`;
 	const goal = $("#goal");
-	goal.className = b.lost ? "lost" : b.done ? "won" : "";
+	goal.className = b.lost ? "lost" : warn ? "warn" : b.done ? "won" : "";
 	goal.textContent = b.lost
 		? `Meltdown at tick ${b.lost} with $${fmt(s.money)}. Press R or tap Retry.`
+		: warn
+			? `Hull over its limit: ${fmt(s.heat)} of ${fmt(meltLine(s))} melts it. Red parts pour heat in: vent them.`
 		: b.done
 			? `All goals reached: $${fmt(GOAL)} at tick ${b.won}, $${fmt(goalOf(b))} at tick ${b.done}. Press R to try for a faster run.`
 			: b.won

@@ -134,5 +134,17 @@ export function incomeRate(b) {
 	return Math.round(rate * 1000) / 1000;
 }
 
+/**
+ * The hull is over its rated heat. Below it, hull heat stays forever but does
+ * no harm; above it, the hull pours a twentieth of the excess a tick into every
+ * part that can hold heat, and the vents bring it back down - unless red cells
+ * pour heat in faster than the vents have room for. Then it climbs to meltdown
+ * with nothing on the board changing. A sloppy planner bot that left cells
+ * without vents melted 4 games in 30 that way, with no warning.
+ */
+// A 1% margin: the excess drains by a twentieth a tick, so it only nears the
+// line and never reaches it; without the margin the warning stays up forever.
+export const hullWarning = (b) => !b.lost && b.s.heat > b.s.maxHeat * 1.01;
+
 /** What the hull can take: meltdown is past twice the rated heat. */
 export const meltLine = (s) => s.maxHeat * 2;
