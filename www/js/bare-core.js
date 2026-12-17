@@ -12,7 +12,7 @@
 //           Pairs of cells that share vents never run hot and get there first
 //           (test/bare.test.js).
 import { newState, place } from "./state.js";
-import { tick, compile, tileAt, sellValue, spill, remove } from "./sim.js";
+import { tick, compile, tileAt, sellValue, spill, remove, rebuyPrice } from "./sim.js";
 
 export const PALETTE = ["uranium1", "vent1"];
 export const START_MONEY = 500;
@@ -90,6 +90,24 @@ export function heatLoad(b) {
 		else if (p.vent) out.set(i, { kind: "vent", load: t.heat, sheds: p.vent, over: t.heat > p.vent + 1e-9 });
 	}
 	return out;
+}
+
+/**
+ * Money a tick the layout makes, read before it runs: each cell's power, sold,
+ * less what buying it again costs spread over its life. A lone uranium cell
+ * makes 1 a tick for 15 ticks and costs 15 to buy again - exactly nothing - and
+ * a grid of them is safe, quiet and broke. That has to show as plainly as heat.
+ */
+export function incomeRate(b) {
+	const s = b.s;
+	let rate = 0;
+	for (const t of s.tiles) {
+		const p = t.id && t.activated ? s.stats.get(t.id) : null;
+		if (p?.category !== "cell") continue;
+		rate += t.power * s.sellMul - rebuyPrice(p) / p.ticks;
+	}
+	// Float noise off: 1 - 15/15 is 0, not 1e-16.
+	return Math.round(rate * 1000) / 1000;
 }
 
 /** What the hull can take: meltdown is past twice the rated heat. */

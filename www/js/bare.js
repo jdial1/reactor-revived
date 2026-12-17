@@ -1,5 +1,5 @@
 // The bare bench page: draw the core, take taps and keys. Rules live in bare-core.js.
-import { newBench, step, tap, heatLoad, meltLine, GOAL, TICK_MS } from "./bare-core.js";
+import { newBench, step, tap, heatLoad, incomeRate, meltLine, GOAL, TICK_MS } from "./bare-core.js";
 import { tileAt, ROWS, COLS } from "./sim.js";
 import { artFor } from "./art.js";
 // Whole dollars: on the bench money stays in the thousands, where "$1.609K"
@@ -60,7 +60,10 @@ addEventListener("keydown", (e) => {
 function draw() {
 	const s = b.s;
 	$("#money").textContent = `$${fmt(s.money)}`;
-	$("#earned").textContent = `goal $${fmt(GOAL)}`;
+	// Money a tick from the layout: the one number that says a safe grid is a broke one.
+	const rate = incomeRate(b);
+	$("#earned").textContent = `${rate < 0 ? "-" : "+"}$${num(Math.abs(rate))}/tick`;
+	$("#earned").classList.toggle("zero", rate <= 0 && s.tiles.some((t) => t.id));
 	$("#tick").textContent = `tick ${b.ticks}${paused ? " (paused)" : ""}`;
 	$("#hull i").style.width = `${Math.min(100, (s.heat / meltLine(s)) * 100)}%`;
 	const goal = $("#goal");

@@ -1,7 +1,7 @@
 // The bare bench's proof: two input sequences from one start, two outcomes.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { newBench, step, tap, heatLoad, GOAL } from "../www/js/bare-core.js";
+import { newBench, step, tap, heatLoad, incomeRate, GOAL } from "../www/js/bare-core.js";
 import { tileAt } from "../www/js/sim.js";
 
 const BLOCK = [[5, 3], [5, 4], [6, 3], [6, 4]];
@@ -143,4 +143,24 @@ test("the layout that never runs hot is also the fastest to the goal", () => {
 	assert.ok(b.won, "it reaches the goal");
 	const line = run(LINE, LINE_VENTS);
 	assert.ok(b.won < line.won, `pairs ${b.won} before the line ${line.won}`);
+});
+
+test("the income forecast is a cell's neighbours, and a lone cell makes nothing", () => {
+	const lay = (cells) => {
+		const b = newBench();
+		for (const [r, c] of cells) tap(b, r, c, "uranium1");
+		return b;
+	};
+	// Power 1 + neighbours, less a refill of $15 over 15 ticks: each cell nets its
+	// neighbour count.
+	assert.equal(incomeRate(lay([[5, 3]])), 0);
+	assert.equal(incomeRate(lay([[5, 3], [1, 1], [9, 6]])), 0, "three lone cells, still nothing");
+	assert.equal(incomeRate(lay([[5, 3], [5, 4]])), 2);
+	assert.equal(incomeRate(lay(LINE)), 4);
+	assert.equal(incomeRate(lay(BLOCK)), 8);
+	// And it is what the money does: a pair over ten lives.
+	const b = lay([[5, 3], [5, 4]]);
+	const start = b.s.money;
+	for (let n = 0; n < 150; n++) step(b);
+	assert.equal(b.s.money - start, 150 * incomeRate(b));
 });

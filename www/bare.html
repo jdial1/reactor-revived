@@ -11,6 +11,8 @@
 	#goal.won { border-color: #4a4; color: #9e9; }
 	#goal.lost { border-color: #c33; color: #f99; }
 	#nums { display: flex; justify-content: space-between; }
+	#earned { color: #9c9; }
+	#earned.zero { color: #f66; font-weight: bold; }
 	#hull { position: relative; height: 14px; background: #222; border: 1px solid #444; }
 	#hull i { position: absolute; inset: 0 auto 0 0; background: #c63; }
 	#hull b { position: absolute; top: -3px; bottom: -3px; left: 50%; width: 2px; background: #fff; }
@@ -46,6 +48,7 @@
 		<button id="retry">R Retry</button>
 	</div>
 	<small>Tap an empty tile to place the chosen part. Tap a part to sell it. Cells beside cells make more power and much more heat.
-		The numbers are heat a tick: a cell shows what it makes, a vent shows what it gets / what it sheds. Red will burn.</small>
+		The numbers are heat a tick: a cell shows what it makes, a vent shows what it gets / what it sheds. Red will burn.
+		The top line shows money a tick. A cell with no cell beside it makes nothing.</small>
 </main>
 <script type="module" src="js/bare.js"></script>
