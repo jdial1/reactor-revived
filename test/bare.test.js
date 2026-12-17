@@ -6,8 +6,11 @@ import { tileAt } from "../www/js/sim.js";
 
 const BLOCK = [[5, 3], [5, 4], [6, 3], [6, 4]];
 const RING = [[4, 3], [4, 4], [7, 3], [7, 4], [5, 2], [6, 2], [5, 5], [6, 5]];
+// Three cells in a row: the middle one has two neighbours, the ends one each.
+const LINE = [[5, 3], [5, 4], [5, 5]];
+const LINE_VENTS = [[4, 3], [4, 4], [4, 5], [6, 3], [6, 4], [6, 5], [5, 2], [5, 6]];
 
-function run(cells, vents, limit = 400) {
+function run(cells, vents, limit = 800) {
 	const b = newBench();
 	for (const [r, c] of cells) assert.equal(tap(b, r, c, "uranium1"), "placed");
 	for (const [r, c] of vents) assert.equal(tap(b, r, c, "vent1"), "placed");
@@ -19,13 +22,20 @@ test("a dense block alone melts down before the goal", () => {
 	const b = run(BLOCK, []);
 	assert.ok(b.lost, "it melts");
 	assert.equal(b.won, null, "and never reaches the goal");
-	assert.ok(b.earned < GOAL);
 });
 
-test("the same block ringed with vents reaches the goal first", () => {
+test("the rush - a dense block ringed with vents - burns its vents and melts short of the goal", () => {
+	// 36 heat a tick against 32 of venting: it earns fastest, and cannot last.
 	const b = run(BLOCK, RING);
+	assert.ok(b.lost, "it melts");
+	assert.equal(b.won, null, "the goal is out of a rush's reach");
+	assert.ok(b.s.money < GOAL);
+});
+
+test("a line of three that its vents can hold reaches the goal", () => {
+	const b = run(LINE, LINE_VENTS);
 	assert.ok(b.won, "it reaches the goal");
-	assert.ok(!b.lost || b.won < b.lost, "before any meltdown");
+	assert.equal(b.lost, null, "and has not melted");
 });
 
 test("lone cells are safe and earn nothing", () => {

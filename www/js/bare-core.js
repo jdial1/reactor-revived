@@ -7,15 +7,18 @@
 //           and far more heat; vents take heat but fill up and burn.
 // Signal:   money climbs, tiles glow, a full part burns out, the hull bar fills.
 // Recovery: a burnt tile is empty again; a meltdown is one key (R) from a retry.
-// Proof:    a dense block alone melts before the goal; the same block ringed
-//           with vents reaches it (test/bare.test.js).
+// Proof:    the goal is money in hand, set where a rush cannot reach it: a
+//           dense block ringed with vents earns fast and melts on the way, a
+//           line of three that its vents can hold gets there (test/bare.test.js).
 import { newState, place } from "./state.js";
 import { tick, compile, tileAt, sellValue, spill, remove } from "./sim.js";
 
 export const PALETTE = ["uranium1", "vent1"];
 export const START_MONEY = 500;
-export const GOAL = 1000;
-// Four ticks a second: a run is decided in under a minute.
+// Above what any layout makes before its vents give out: only a reactor that
+// holds gets here.
+export const GOAL = 2000;
+// Four ticks a second.
 export const TICK_MS = 250;
 
 export function newBench() {
@@ -28,18 +31,15 @@ export function newBench() {
 	s.autoSellMul = 1;
 	s.perpetual.add("uranium");
 	compile(s);
-	return { s, ticks: 0, earned: 0, spent: 0, won: null, lost: null, burnt: [] };
+	return { s, ticks: 0, won: null, lost: null, burnt: [] };
 }
 
 /** One beat. Returns the indices of tiles whose part burnt out this beat. */
 export function step(b) {
 	if (b.lost) return [];
-	const before = b.s.money;
 	tick(b.s);
 	b.ticks++;
-	const gain = b.s.money - before;
-	if (gain > 0) b.earned += gain;
-	if (b.won == null && b.earned >= GOAL) b.won = b.ticks;
+	if (b.won == null && b.s.money >= GOAL) b.won = b.ticks;
 	if (b.s.hasMeltedDown) b.lost = b.ticks;
 	b.burnt = b.s.exploded.slice();
 	return b.burnt;
@@ -58,7 +58,6 @@ export function tap(b, r, c, id) {
 	}
 	const p = b.s.stats.get(id);
 	if (b.s.money < p.cost) return "poor";
-	b.spent += p.cost;
 	place(b.s, r, c, id);
 	return "placed";
 }

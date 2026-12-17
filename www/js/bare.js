@@ -55,16 +55,16 @@ addEventListener("keydown", (e) => {
 function draw() {
 	const s = b.s;
 	$("#money").textContent = `$${fmt(s.money)}`;
-	$("#earned").textContent = `earned $${fmt(b.earned)} / ${fmt(GOAL)}`;
+	$("#earned").textContent = `goal $${fmt(GOAL)}`;
 	$("#tick").textContent = `tick ${b.ticks}${paused ? " (paused)" : ""}`;
 	$("#hull i").style.width = `${Math.min(100, (s.heat / meltLine(s)) * 100)}%`;
 	const goal = $("#goal");
 	goal.className = b.lost ? "lost" : b.won ? "won" : "";
 	goal.textContent = b.lost
-		? `Meltdown at tick ${b.lost}. Earned $${fmt(b.earned)}. Press R or tap Retry.`
+		? `Meltdown at tick ${b.lost} with $${fmt(s.money)}. Press R or tap Retry.`
 		: b.won
 			? `Goal reached at tick ${b.won}. Keep it running, or press R to try a new layout.`
-			: `Earn $${fmt(GOAL)} before the reactor melts down.`;
+			: `Reach $${fmt(GOAL)} before the reactor melts down.`;
 	document.body.classList.toggle("melted", !!b.lost);
 	for (let i = 0; i < cells.length; i++) {
 		const el = cells[i];
