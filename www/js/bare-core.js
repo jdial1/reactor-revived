@@ -8,8 +8,9 @@
 // Signal:   money climbs, tiles glow, a full part burns out, the hull bar fills.
 // Recovery: a burnt tile is empty again; a meltdown is one key (R) from a retry.
 // Proof:    the goal is money in hand, set where a rush cannot reach it: a
-//           dense block ringed with vents earns fast and melts on the way, a
-//           line of three that its vents can hold gets there (test/bare.test.js).
+//           dense block ringed with vents earns fast and melts on the way.
+//           Pairs of cells that share vents never run hot and get there first
+//           (test/bare.test.js).
 import { newState, place } from "./state.js";
 import { tick, compile, tileAt, sellValue, spill, remove } from "./sim.js";
 

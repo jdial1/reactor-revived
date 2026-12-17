@@ -32,7 +32,7 @@ test("the rush - a dense block ringed with vents - burns its vents and melts sho
 	assert.ok(b.s.money < GOAL);
 });
 
-test("a line of three that its vents can hold reaches the goal", () => {
+test("a line of three reaches the goal, though the vents on its middle cell burn", () => {
 	const b = run(LINE, LINE_VENTS);
 	assert.ok(b.won, "it reaches the goal");
 	assert.equal(b.lost, null, "and has not melted");
@@ -105,4 +105,42 @@ test("a part the player cannot pay for is refused, not queued", () => {
 	b.s.money = 5;
 	assert.equal(tap(b, 0, 0, "uranium1"), "poor");
 	assert.equal(tileAt(b.s, 0, 0).id, null);
+});
+
+// Draw a layout as text (C cell, V vent) with its top-left at row 1, column 0.
+const partsOf = (rows) => rows.flatMap((row, i) => [...row].flatMap((ch, j) =>
+	ch === "C" ? [[1 + i, j, "uranium1"]] : ch === "V" ? [[1 + i, j, "vent1"]] : []));
+
+test("the layout that never runs hot is also the fastest to the goal", () => {
+	// A player who starts with one pair and adds pairs, sharing vent rows, as the
+	// money comes in - against the line of three left alone.
+	const stages = [
+		[".VV.", "VCCV", ".VV."],
+		[".VV.", "VCCV", ".VV.", "VCCV", ".VV."],
+		[".VV.", "VCCV", ".VV.", "VCCV", ".VV.", "VCCV", ".VV."],
+		[".VV.VV.", "VCCVCCV", ".VV.VV.", "VCCVCCV", ".VV.VV.", "VCCVCCV", ".VV.VV."],
+	];
+	const b = newBench();
+	let stage = 0;
+	let red = 0;
+	const build = () => {
+		while (stage < stages.length) {
+			const missing = partsOf(stages[stage]).filter(([r, c]) => !tileAt(b.s, r, c).id);
+			if (missing.reduce((a, [, , id]) => a + b.s.stats.get(id).cost, 0) > b.s.money) return;
+			// Vents first, so no cell is ever down without them.
+			for (const [r, c, id] of missing.sort((x) => (x[2] === "vent1" ? -1 : 1))) tap(b, r, c, id);
+			stage++;
+		}
+	};
+	build();
+	while (b.won == null && !b.lost && b.ticks < 1000) {
+		step(b);
+		build();
+		red = Math.max(red, [...heatLoad(b).values()].filter((v) => v.over).length);
+	}
+	assert.equal(red, 0, "nothing ever red");
+	assert.ok(b.s.heat < 1e-6, "the hull never takes heat");
+	assert.ok(b.won, "it reaches the goal");
+	const line = run(LINE, LINE_VENTS);
+	assert.ok(b.won < line.won, `pairs ${b.won} before the line ${line.won}`);
 });
