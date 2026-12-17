@@ -34,13 +34,17 @@ function rng(seed) {
 
 const reds = (b) => [...heatLoad(b).values()].filter((v) => v.over || v.hull).length;
 
+// ANYWHERE=1: the bot may also start a new group on any empty tile, as a
+// person can; by default it only builds on.
+const ANYWHERE = process.env.ANYWHERE === "1";
+
 // Empty tiles beside the build, or the middle on an empty board.
 function spots(b) {
 	const out = [];
 	let any = false;
 	for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
 		if (tileAt(b.s, r, c).id) { any = true; continue; }
-		if ([[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].some(([y, x]) => y >= 0 && y < ROWS && x >= 0 && x < COLS && tileAt(b.s, y, x).id)) out.push([r, c]);
+		if (ANYWHERE || [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].some(([y, x]) => y >= 0 && y < ROWS && x >= 0 && x < COLS && tileAt(b.s, y, x).id)) out.push([r, c]);
 	}
 	return any ? out : [[5, 3]];
 }
