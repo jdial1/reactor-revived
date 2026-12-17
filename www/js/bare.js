@@ -1,0 +1,95 @@
+// The bare bench page: draw the core, take taps and keys. Rules live in bare-core.js.
+import { newBench, step, tap, meltLine, GOAL, TICK_MS } from "./bare-core.js";
+import { tileAt, ROWS, COLS } from "./sim.js";
+import { artFor } from "./art.js";
+import { fmt } from "./fmt.js";
+
+const $ = (q) => document.querySelector(q);
+let b = newBench();
+let chosen = "uranium1";
+let paused = false;
+window.bench = () => b; // for scripted checks
+
+const grid = $("#grid");
+grid.style.gridTemplateColumns = `repeat(${COLS}, 1fr)`;
+const cells = [];
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+	const el = document.createElement("button");
+	el.className = "t";
+	el.dataset.r = r;
+	el.dataset.c = c;
+	el.setAttribute("aria-label", `row ${r + 1} column ${c + 1}`);
+	el.append(Object.assign(document.createElement("img"), { alt: "", hidden: true }),
+		Object.assign(document.createElement("i"), { className: "heat" }),
+		Object.assign(document.createElement("i"), { className: "life" }));
+	el.onclick = () => { tap(b, r, c, chosen); draw(); };
+	grid.append(el);
+	cells.push(el);
+}
+
+function choose(id) {
+	chosen = id;
+	for (const k of document.querySelectorAll("[data-part]")) k.classList.toggle("on", k.dataset.part === id);
+}
+for (const k of document.querySelectorAll("[data-part]")) k.onclick = () => choose(k.dataset.part);
+
+function retry() {
+	b = newBench();
+	paused = false;
+	draw();
+}
+function togglePause() {
+	paused = !paused;
+	draw();
+}
+$("#retry").onclick = retry;
+$("#pause").onclick = togglePause;
+addEventListener("keydown", (e) => {
+	if (e.repeat) return;
+	if (e.key === "1") choose("uranium1");
+	else if (e.key === "2") choose("vent1");
+	else if (e.key === "r" || e.key === "R") retry();
+	else if (e.key === " ") { e.preventDefault(); togglePause(); }
+});
+
+function draw() {
+	const s = b.s;
+	$("#money").textContent = `$${fmt(s.money)}`;
+	$("#earned").textContent = `earned $${fmt(b.earned)} / ${fmt(GOAL)}`;
+	$("#tick").textContent = `tick ${b.ticks}${paused ? " (paused)" : ""}`;
+	$("#hull i").style.width = `${Math.min(100, (s.heat / meltLine(s)) * 100)}%`;
+	const goal = $("#goal");
+	goal.className = b.lost ? "lost" : b.won ? "won" : "";
+	goal.textContent = b.lost
+		? `Meltdown at tick ${b.lost}. Earned $${fmt(b.earned)}. Press R or tap Retry.`
+		: b.won
+			? `Goal reached at tick ${b.won}. Keep it running, or press R to try a new layout.`
+			: `Earn $${fmt(GOAL)} before the reactor melts down.`;
+	document.body.classList.toggle("melted", !!b.lost);
+	for (let i = 0; i < cells.length; i++) {
+		const el = cells[i];
+		const t = tileAt(s, Math.floor(i / COLS), i % COLS);
+		const p = t.id ? s.stats.get(t.id) : null;
+		const img = el.firstChild;
+		img.hidden = !p;
+		if (p && img.dataset.id !== t.id) { img.src = artFor(p); img.dataset.id = t.id; }
+		el.children[1].style.opacity = p?.containment ? Math.min(0.8, t.heatContained / p.containment) : 0;
+		el.children[2].style.width = p?.ticks ? `${(t.ticks / p.ticks) * 100}%` : "0";
+	}
+}
+
+function burn(indices) {
+	for (const i of indices) {
+		const el = cells[i];
+		el.classList.remove("burnt");
+		void el.offsetWidth;
+		el.classList.add("burnt");
+	}
+}
+
+choose(chosen);
+draw();
+setInterval(() => {
+	if (!paused && !b.lost) burn(step(b));
+	draw();
+}, TICK_MS);

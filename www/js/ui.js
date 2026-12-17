@@ -1043,6 +1043,9 @@ export function render(dom, s, game) {
 		dom.pause.setAttribute("aria-label", s.paused ? "Reactor off. Turn it on" : "Reactor on. Turn it off");
 		dom.pause.setAttribute("aria-pressed", String(!s.paused));
 	}
+	// A part placed on a cold reactor does nothing until the switch is thrown:
+	// with the tutorial skipped, the switch is the only thing that can say so.
+	dom.pause.classList.toggle("wake", s.paused && !s.planner && s.tiles.some((t) => t.id));
 	if (s.hasMeltedDown && !dom.meltdownShown) {
 		dom.meltdownShown = true;
 		play("boom");

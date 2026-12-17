@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Reactor Revived - bare bench</title>
+<style>
+	* { box-sizing: border-box; }
+	body { margin: 0; background: #111; color: #ddd; font: 15px/1.3 ui-monospace, Consolas, monospace;
+		display: flex; justify-content: center; user-select: none; touch-action: manipulation; }
+	main { width: min(100vw, 440px); padding: 10px; display: grid; gap: 8px; }
+	#goal { min-height: 2.6em; padding: 6px 8px; background: #1d1d1d; border: 1px solid #333; }
+	#goal.won { border-color: #4a4; color: #9e9; }
+	#goal.lost { border-color: #c33; color: #f99; }
+	#nums { display: flex; justify-content: space-between; }
+	#hull { position: relative; height: 14px; background: #222; border: 1px solid #444; }
+	#hull i { position: absolute; inset: 0 auto 0 0; background: #c63; }
+	#hull b { position: absolute; top: -3px; bottom: -3px; left: 50%; width: 2px; background: #fff; }
+	#grid { display: grid; gap: 2px; background: #000; padding: 2px; }
+	.t { aspect-ratio: 1; background: #1a1a1a; border: 0; padding: 0; position: relative; cursor: pointer; }
+	.t img { position: absolute; inset: 8%; width: 84%; height: 84%; image-rendering: pixelated; }
+	.t .heat { position: absolute; inset: 0; background: #f40; opacity: 0; pointer-events: none; }
+	.t .life { position: absolute; left: 0; bottom: 0; height: 3px; background: #6c6; }
+	.t.burnt { animation: burn .5s; }
+	@keyframes burn { from { background: #ff0; } to { background: #1a1a1a; } }
+	#keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+	#keys button { padding: 10px 0; background: #222; color: #ddd; border: 1px solid #444; font: inherit; }
+	#keys button.on { border-color: #fc6; color: #fc6; }
+	.melted #grid { opacity: .4; }
+	small { color: #888; }
+</style>
+<main>
+	<div id="goal"></div>
+	<div id="nums"><span id="money"></span><span id="earned"></span><span id="tick"></span></div>
+	<div id="hull" title="Hull heat. The white line is the rated limit; the end of the bar is meltdown."><i></i><b></b></div>
+	<div id="grid" role="grid"></div>
+	<div id="keys">
+		<button data-part="uranium1">1 Cell $10</button>
+		<button data-part="vent1">2 Vent $50</button>
+		<button id="pause">Space Pause</button>
+		<button id="retry">R Retry</button>
+	</div>
+	<small>Tap an empty tile to place the chosen part. Tap a part to sell it. Cells beside cells make more power and much more heat.</small>
+</main>
+<script type="module" src="js/bare.js"></script>
