@@ -1,10 +1,12 @@
 // The bare bench page: draw the core, take taps and keys. Rules live in bare-core.js.
-import { newBench, step, tap, meltLine, GOAL, TICK_MS } from "./bare-core.js";
+import { newBench, step, tap, heatLoad, meltLine, GOAL, TICK_MS } from "./bare-core.js";
 import { tileAt, ROWS, COLS } from "./sim.js";
 import { artFor } from "./art.js";
 // Whole dollars: on the bench money stays in the thousands, where "$1.609K"
 // reads slower than "$1,609".
 const fmt = (n) => Math.floor(n).toLocaleString("en-US");
+// One decimal at most, none when whole: 9, 4.5, 1.3.
+const num = (n) => String(Math.round(n * 10) / 10);
 
 const $ = (q) => document.querySelector(q);
 let b = newBench();
@@ -23,7 +25,8 @@ for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
 	el.setAttribute("aria-label", `row ${r + 1} column ${c + 1}`);
 	el.append(Object.assign(document.createElement("img"), { alt: "", hidden: true }),
 		Object.assign(document.createElement("i"), { className: "heat" }),
-		Object.assign(document.createElement("i"), { className: "life" }));
+		Object.assign(document.createElement("i"), { className: "life" }),
+		Object.assign(document.createElement("i"), { className: "n" }));
 	el.onclick = () => { tap(b, r, c, chosen); draw(); };
 	grid.append(el);
 	cells.push(el);
@@ -68,6 +71,7 @@ function draw() {
 			? `Goal reached at tick ${b.won}. Keep it running, or press R to try a new layout.`
 			: `Reach $${fmt(GOAL)} before the reactor melts down.`;
 	document.body.classList.toggle("melted", !!b.lost);
+	const load = heatLoad(b);
 	for (let i = 0; i < cells.length; i++) {
 		const el = cells[i];
 		const t = tileAt(s, Math.floor(i / COLS), i % COLS);
@@ -78,6 +82,12 @@ function draw() {
 		el.children[1].style.opacity = p?.containment ? Math.min(0.8, t.heatContained / p.containment) : 0;
 		el.children[2].style.width = p?.ticks ? `${(t.ticks / p.ticks) * 100}%` : "0";
 		el.classList.toggle("scorched", b.scorched.has(i));
+		// Heat a tick: what a cell makes, and what a vent is given against the 4 it
+		// sheds. Red is a part that will fill: a vent over, or a cell with no vent.
+		const h = load.get(i);
+		const n = el.children[3];
+		n.textContent = !h ? "" : h.kind === "cell" ? num(h.heat) : `${num(h.load)}/${num(h.sheds)}`;
+		n.classList.toggle("over", !!(h?.over || h?.hull));
 	}
 }
 

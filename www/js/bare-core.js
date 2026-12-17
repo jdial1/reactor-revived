@@ -68,5 +68,28 @@ export function tap(b, r, c, id) {
 	return "placed";
 }
 
+/**
+ * The layout's heat, read before it runs: per tile index, a cell's heat a tick
+ * (and whether it has nowhere to put it but the hull), and a vent's load a tick
+ * against what it sheds. A vent whose load is over what it sheds fills and
+ * burns; that is the whole decision, so the grid shows it the moment a part
+ * goes down. compile() has already split each cell's heat evenly between the
+ * neighbours that can hold it: a cell keeps what it made in heatMade, and a
+ * vent's heat is the sum of the shares it was given.
+ */
+export function heatLoad(b) {
+	const s = b.s;
+	const out = new Map();
+	for (const t of s.tiles) {
+		const p = t.id && t.activated ? s.stats.get(t.id) : null;
+		if (!p) continue;
+		const i = t.r * s.cols + t.c;
+		if (p.category === "cell") out.set(i, { kind: "cell", heat: t.heatMade, hull: !t.containments.length });
+		// A hair over from float rounding is not over: 4 over 3 vents is 1.333...
+		else if (p.vent) out.set(i, { kind: "vent", load: t.heat, sheds: p.vent, over: t.heat > p.vent + 1e-9 });
+	}
+	return out;
+}
+
 /** What the hull can take: meltdown is past twice the rated heat. */
 export const meltLine = (s) => s.maxHeat * 2;

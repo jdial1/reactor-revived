@@ -19,6 +19,9 @@
 	.t img { position: absolute; inset: 8%; width: 84%; height: 84%; image-rendering: pixelated; }
 	.t .heat { position: absolute; inset: 0; background: #f40; opacity: 0; pointer-events: none; }
 	.t .life { position: absolute; left: 0; bottom: 0; height: 3px; background: #6c6; }
+	.t .n { position: absolute; right: 2px; top: 1px; font-size: 10px; font-style: normal; color: #9c9;
+		text-shadow: 0 0 2px #000, 0 0 2px #000; pointer-events: none; }
+	.t .n.over { color: #f66; font-weight: bold; }
 	.t.burnt { animation: burn .5s; }
 	@keyframes burn { from { background: #ff0; } to { background: #1a1a1a; } }
 	/* Burnt out and not yet replaced: the gap stays marked until a part goes back. */
@@ -42,6 +45,7 @@
 		<button id="pause">Space Pause</button>
 		<button id="retry">R Retry</button>
 	</div>
-	<small>Tap an empty tile to place the chosen part. Tap a part to sell it. Cells beside cells make more power and much more heat.</small>
+	<small>Tap an empty tile to place the chosen part. Tap a part to sell it. Cells beside cells make more power and much more heat.
+		The numbers are heat a tick: a cell shows what it makes, a vent shows what it gets / what it sheds. Red will burn.</small>
 </main>
 <script type="module" src="js/bare.js"></script>

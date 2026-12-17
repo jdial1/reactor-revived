@@ -1,7 +1,7 @@
 // The bare bench's proof: two input sequences from one start, two outcomes.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { newBench, step, tap, GOAL } from "../www/js/bare-core.js";
+import { newBench, step, tap, heatLoad, GOAL } from "../www/js/bare-core.js";
 import { tileAt } from "../www/js/sim.js";
 
 const BLOCK = [[5, 3], [5, 4], [6, 3], [6, 4]];
@@ -53,6 +53,28 @@ test("a burnt vent leaves its tile scorched until a part goes back on it", () =>
 	assert.equal(tap(b, 4, 4, "vent1"), "placed");
 	assert.deepEqual([...b.scorched], [6 * 8 + 4]);
 	assert.equal(newBench().scorched.size, 0, "a retry starts clean");
+});
+
+test("the heat forecast names the vents that will burn, before a tick runs", () => {
+	const over = (cells, vents) => {
+		const b = newBench();
+		for (const [r, c] of cells) tap(b, r, c, "uranium1");
+		for (const [r, c] of vents) tap(b, r, c, "vent1");
+		const load = heatLoad(b);
+		return { load, over: [...load].filter(([, v]) => v.over).map(([i]) => i).sort((x, y) => x - y) };
+	};
+	// The line: only the two vents on the middle cell, 4.5 a tick each - the two
+	// that burn at tick ~155.
+	const line = over(LINE, LINE_VENTS);
+	assert.deepEqual(line.over, [4 * 8 + 4, 6 * 8 + 4]);
+	assert.equal(line.load.get(4 * 8 + 4).load, 4.5);
+	assert.equal(line.load.get(5 * 8 + 4).heat, 9);
+	// The rush: 36 heat over 8 vents, every one over - and all 8 burn in one tick.
+	assert.equal(over(BLOCK, RING).over.length, 8);
+	// A pair with six vents: nothing over, and its hull stays at 0.
+	assert.deepEqual(over([[5, 3], [5, 4]], [[4, 3], [4, 4], [6, 3], [6, 4], [5, 2], [5, 5]]).over, []);
+	// A block with no vents: every cell's heat goes straight to the hull.
+	assert.ok([...over(BLOCK, []).load.values()].every((v) => v.hull));
 });
 
 test("lone cells are safe and earn nothing", () => {
