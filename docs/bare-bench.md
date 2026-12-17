@@ -13,8 +13,12 @@ It runs on the same `sim.js`, `state.js` and part data as the full game.
   (`4.5/4`). Red will burn: a vent over its limit, or a cell with no vent beside it.
 - The top line shows money a tick from the layout (`+$2/tick`), red at `+$0`.
 - Both forecasts come from `compile()`, so they show as soon as a part goes down, before a tick runs.
+- Under the hull bar: `hull 1,193 / 2,000`. Over the rated heat (the white mark, plus 1%) the bar turns
+  red and pulses, and the goal line warns: red parts pour heat in, vent them.
 - Rules: `www/js/bare-core.js` (no DOM). Page: `www/bare.html`, `www/js/bare.js`.
-- Proof: `node --test test/bare.test.js`. Bot players: `node tools/bench-bots.mjs [games]`.
+- Proof: `node --test test/bare.test.js`. Bots: `node tools/bench-bots.mjs [games]` (random ideas) and
+  `node tools/bench-planner.mjs [games] [depth] [samples] [beam]` (plans ahead; `KEEP=0` sloppy,
+  `WARN=1` obeys the hull warning, `SHOW_MELT=1` prints the board before a meltdown).
 
 ## The first decision, in numbers
 
@@ -84,6 +88,30 @@ read `+$0` in all 65, and was positive in 132 of the 133 games that won after ti
 also obeyed the money line was tried and dropped: with random ideas, strict rules mostly measured the
 rules (it won fewer games than "reads red").
 
+### Planner bot (`tools/bench-planner.mjs`)
+
+Sees only the page: how many parts are red, and the money line. Every half second it runs a beam search
+four moves ahead (8 random moves from each of the 6 best part-built plans, ranked by money line less 0.6
+for each red part), and acts on a plan that ends with nothing red and more money. It never sells.
+
+| Planner, 60 games, both goals, 4,000 ticks max | $2,000 | $10,000 (median tick) | Melted | Used duals |
+| --- | --- | --- | --- | --- |
+| Sloppy: makes a plan's first move, forgets the rest | 60 | 41 (1,003) | 7 | 27 |
+| Sloppy, obeys the hull warning (only moves that leave fewer parts red) | 60 | 46 (1,048) | 2 | 32 |
+
+The 7 meltdowns had many cells left with no vent, pouring heat into a hull whose vents were full. The bar
+only grew. That is why the hull now shows its number and warns over its rated heat.
+
+The warning is the last alarm, not the first. In the rush (block + 8 vents) all 8 vents burn in one tick,
+and the warning shows at tick 164, 2.8 s before the meltdown at 192. There the early signal is the red
+`4.5/4` on every vent from tick 0.
+
+A careful planner (finishes each plan) stalls: its first plan is a pair with one vent per cell, both vents
+`4/4`. Nothing red, but any new cell beside them turns them red, and a second pair needs five or six moves
+of set-up, past what the beam keeps. Three settings (red cost 0.1 and 0, beam 6 and 12) all stalled in
+10 of 10 games, so the bot was left there. A person sees `4/4` as full; whether that reads as "add vents
+first" is a question for a person.
+
 ## Runs in Chrome (2026-12-16, real clicks and keys, sound off)
 
 | Run | Input | Result |
@@ -95,12 +123,14 @@ rules (it won fewer games than "reads red").
 | Heat numbers | Each layout placed while paused at tick 0 | Rush: all 8 vents red `4.5/4`. Line: only the 2 middle vents red. A cell alone: red. |
 | Money line | 3 lone cells, then a pair | `+$0/tick` in red, then `+$2/tick`. A pair measured 2.03 a tick. |
 | Stage 2 | Money set just under each goal | `3` locked before $2,000, shown after. A lone dual reads `8`, its vents `2/4`. At $10,000 both goal ticks show. `R` locks the dual again. |
+| Hull warning | The rush | `hull 0 / 2,000` at the start. Warning at tick 164 (`hull 1,013`), bar red, goal line red. Meltdown at 192 clears it. |
+| Frame time | 72 parts on the board (money set high), 10 s, headless Chrome on this PC | 601 frames: median, 95th percentile and worst 16.7-16.8 ms. No long tasks. 10.0 ticks/s. |
 
 ## Not checked
 
 - Phone touch on a real device, and the APK (the page is in `www/`, so it ships as an asset, but the
   Activity opens `index.html` only).
-- Frame time. Only the tick rate was measured (10.0-10.1 a second over 48 s).
+- Frame time on a phone. On this PC it holds 60 fps with a full board.
 - A person. Bots and scripts know the rules or follow fixed ones. Nothing here says whether the numbers
   are read, or whether the second stage is fun.
 - Stage 2 played start to end in real time. The browser check set the money just under each goal.
@@ -110,8 +140,8 @@ rules (it won fewer games than "reads red").
 The next useful test is still a person, with the three questions: do they read the numbers before the
 first meltdown, do they find pairs by the second try, and do they rebuild for the dual cell or keep pairs?
 
-Without one: nothing on screen suggests the rebuild. The goal line says the dual "pays alone", but not
-that a pair of duals melts or that the board's shape should change. Pressing `3` and placing one dual
-next to a pair cell shows the red at once, so the numbers do teach it, but only after a try. The next
-measured change, if wanted: count how often the "reads red" bot, given the dual, ends up with duals at
-all, and where. Do not add more parts or goals until a person has played the two that exist.
+Without one, from the bots: the sloppy planner used duals in about half its games (27 and 32 of 60) and
+never rebuilt, because it never sells. The best plan measured (sell the pairs, build duals) is one no bot
+here finds. The next change worth measuring is whether the full `4/4` vent, now plain green, needs its
+own look (for example amber: full, nothing more can go beside it). The careful planner stalls on it, but
+a bot cannot say whether a person would. Do not add more parts or goals until a person has played.
