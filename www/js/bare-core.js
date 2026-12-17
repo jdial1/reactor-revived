@@ -18,8 +18,9 @@ export const START_MONEY = 500;
 // Above what any layout makes before its vents give out: only a reactor that
 // holds gets here.
 export const GOAL = 2000;
-// Four ticks a second.
-export const TICK_MS = 250;
+// Ten ticks a second: a layout that holds reaches the goal in under a minute,
+// and a rush melts in about twenty seconds.
+export const TICK_MS = 100;
 
 export function newBench() {
 	const s = newState(() => 1);
