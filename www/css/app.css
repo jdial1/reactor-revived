@@ -184,6 +184,8 @@ a { color: var(--power); }
 	letter-spacing: 0.06em;
 }
 #goal .reactor-switch { --lamp-size: 8px; min-width: 58px; letter-spacing: 0.08em; }
+#goal .reactor-switch.wake { animation: wake 0.9s ease-in-out infinite alternate; }
+@keyframes wake { from { box-shadow: 0 0 0 0 transparent; } to { box-shadow: 0 0 0 3px var(--cash, #fc6); } }
 
 .purse {
 	display: grid;
