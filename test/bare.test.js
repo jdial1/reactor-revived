@@ -223,3 +223,47 @@ test("after the first goal, a checkerboard of lone duals beats a board of pairs"
 	assert.ok(p.b.done && d.b.done, `both reach $${FINAL_GOAL}`);
 	assert.ok(d.b.done < p.b.done, `duals ${d.b.done} before pairs ${p.b.done}`);
 });
+
+test("at the first goal, selling a grid of pairs to build duals beats adding duals beside it", () => {
+	// Where a player who grew pairs stands at $2,000.
+	const PAIRS = [".VV.VV.", "VCCVCCV", ".VV.VV.", "VCCVCCV", ".VV.VV.", "VCCVCCV", ".VV.VV."];
+	const atGoal = () => {
+		const b = newBench();
+		b.s.money = 1e9;
+		for (const [r, c, id] of partsOf(PAIRS)) tap(b, r, c, id);
+		b.s.money = GOAL;
+		step(b);
+		return b;
+	};
+	const duals = (rows) => rows.flatMap((r) => {
+		const u = [];
+		for (let c = 1; c < COLS - 1; c += 2) {
+			u.push([...[[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].map(([y, x]) => [y, x, "vent1"]), [r, c, "uranium2"]]);
+		}
+		return u;
+	});
+	const race = (b, units) => {
+		let next = 0;
+		const build = () => {
+			while (next < units.length) {
+				const missing = units[next].filter(([r, c]) => !tileAt(b.s, r, c).id);
+				if (missing.reduce((a, [, , id]) => a + b.s.stats.get(id).cost, 0) > b.s.money) return;
+				for (const [r, c, id] of missing) tap(b, r, c, id);
+				next++;
+			}
+		};
+		const t0 = b.ticks;
+		build();
+		while (b.done == null && !b.lost && b.ticks < 3000) { step(b); build(); }
+		assert.equal(b.lost, null);
+		return b.done - t0;
+	};
+	const keep = race(atGoal(), []);
+	// The free rows under the pairs hold one row of duals, a tile off the edge.
+	const add = race(atGoal(), duals([9]));
+	const rebuilt = atGoal();
+	for (const t of rebuilt.s.tiles) if (t.id) tap(rebuilt, t.r, t.c, t.id);
+	const rebuild = race(rebuilt, duals([1, 3, 5, 7, 9]));
+	assert.ok(add < keep, `adding duals (${add}) beats keeping pairs (${keep})`);
+	assert.ok(rebuild < add, `rebuilding (${rebuild}) beats adding (${add})`);
+});

@@ -54,7 +54,16 @@ that share vents. Keep duals a tile off the edge: there a dual has three vents, 
 | Dual checkerboard, off the edges | $22.50/tick | tick 444 | 0 |
 | Dual checkerboard, on the edges | - | melts at 98 | 23 |
 
-The gain is about 12%. A test fails if the dual checkerboard stops beating pairs.
+The gain is about 12% from an empty board. The real choice comes with a grid of pairs already built:
+
+| At $2,000 with the 2x3 grid of pairs | Ticks to $10,000 | Income at the end |
+| --- | --- | --- |
+| Keep the pairs, add nothing | 655 | $12/tick |
+| Keep the pairs, add a row of duals in the free rows | 506 | $16.50/tick |
+| Sell everything, build the dual checkerboard | 374 | $22.50/tick |
+
+Giving up a working layout is about 26% faster than adding to it. Tests fail if the dual board stops
+beating pairs, or if rebuilding stops beating adding.
 
 Heat exchangers were measured and left out. They make dense layouts hold, but earn no more per tile
 than pairs, and the heat forecast does not follow heat through them: a dual line with exchangers showed
@@ -101,7 +110,8 @@ rules (it won fewer games than "reads red").
 The next useful test is still a person, with the three questions: do they read the numbers before the
 first meltdown, do they find pairs by the second try, and do they rebuild for the dual cell or keep pairs?
 
-Without one, the next measured change: the 12% gain of the dual board can be too small to be worth a
-rebuild. Measure whether a player who adds duals in the free space (keeping the pairs) does as well as
-one who rebuilds. If keeping pairs is as good, the second decision is not a decision, and the dual's
-numbers need a change.
+Without one: nothing on screen suggests the rebuild. The goal line says the dual "pays alone", but not
+that a pair of duals melts or that the board's shape should change. Pressing `3` and placing one dual
+next to a pair cell shows the red at once, so the numbers do teach it, but only after a try. The next
+measured change, if wanted: count how often the "reads red" bot, given the dual, ends up with duals at
+all, and where. Do not add more parts or goals until a person has played the two that exist.
