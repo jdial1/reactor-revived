@@ -1,8 +1,8 @@
 // The bare bench's proof: two input sequences from one start, two outcomes.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { newBench, step, tap, heatLoad, incomeRate, GOAL } from "../www/js/bare-core.js";
-import { tileAt } from "../www/js/sim.js";
+import { newBench, step, tap, heatLoad, incomeRate, usable, goalOf, GOAL, FINAL_GOAL } from "../www/js/bare-core.js";
+import { tileAt, ROWS, COLS } from "../www/js/sim.js";
 
 const BLOCK = [[5, 3], [5, 4], [6, 3], [6, 4]];
 const RING = [[4, 3], [4, 4], [7, 3], [7, 4], [5, 2], [6, 2], [5, 5], [6, 5]];
@@ -163,4 +163,63 @@ test("the income forecast is a cell's neighbours, and a lone cell makes nothing"
 	const start = b.s.money;
 	for (let n = 0; n < 150; n++) step(b);
 	assert.equal(b.s.money - start, 150 * incomeRate(b));
+});
+
+test("the dual cell is locked until the first goal, then the goal moves on", () => {
+	const b = newBench();
+	assert.equal(usable(b, "uranium2"), false);
+	assert.equal(tap(b, 1, 1, "uranium2"), "locked");
+	assert.equal(goalOf(b), GOAL);
+	b.s.money = GOAL;
+	step(b);
+	assert.ok(b.won, "first goal met");
+	assert.equal(b.stage, 1);
+	assert.equal(usable(b, "uranium2"), true);
+	assert.equal(goalOf(b), FINAL_GOAL);
+	assert.equal(b.done, null, "the last goal is still ahead");
+	b.s.money = FINAL_GOAL;
+	step(b);
+	assert.ok(b.done, "all goals met");
+	assert.equal(goalOf(b), FINAL_GOAL);
+});
+
+test("after the first goal, a checkerboard of lone duals beats a board of pairs", () => {
+	const sides = (r, c) => [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]];
+	const pairs = [];
+	for (let r = 1; r + 1 < ROWS; r += 2) for (let c = 1; c + 2 < COLS; c += 3) {
+		pairs.push([...[[r - 1, c], [r - 1, c + 1], [r + 1, c], [r + 1, c + 1], [r, c - 1], [r, c + 2]].map(([y, x]) => [y, x, "vent1"]),
+			[r, c, "uranium1"], [r, c + 1, "uranium1"]]);
+	}
+	// A tile off every edge: a dual on the edge has three vents, and goes red.
+	const duals = [];
+	for (let r = 1; r < ROWS - 1; r += 2) for (let c = 1; c < COLS - 1; c += 2) {
+		duals.push([...sides(r, c).map(([y, x]) => [y, x, "vent1"]), [r, c, "uranium2"]]);
+	}
+	const race = (units) => {
+		const b = newBench();
+		b.s.money = GOAL;
+		step(b); // meets the first goal: the dual unlocks
+		let next = 0;
+		let red = 0;
+		const build = () => {
+			while (next < units.length) {
+				const missing = units[next].filter(([r, c]) => !tileAt(b.s, r, c).id);
+				if (missing.reduce((a, [, , id]) => a + b.s.stats.get(id).cost, 0) > b.s.money) return;
+				for (const [r, c, id] of missing) tap(b, r, c, id);
+				next++;
+			}
+		};
+		build();
+		while (b.done == null && !b.lost && b.ticks < 2000) {
+			step(b);
+			build();
+			red = Math.max(red, [...heatLoad(b).values()].filter((v) => v.over || v.hull).length);
+		}
+		return { b, red };
+	};
+	const p = race(pairs);
+	const d = race(duals);
+	assert.equal(p.red + d.red, 0, "neither board ever runs hot");
+	assert.ok(p.b.done && d.b.done, `both reach $${FINAL_GOAL}`);
+	assert.ok(d.b.done < p.b.done, `duals ${d.b.done} before pairs ${p.b.done}`);
 });

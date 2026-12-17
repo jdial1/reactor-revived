@@ -4,21 +4,24 @@ The smallest playable reactor: the core loop with all the other systems taken of
 It runs on the same `sim.js`, `state.js` and part data as the full game.
 
 - Launch: `node tools/serve.js`, then open http://localhost:8080/bare.html
-- Controls: `1` cell ($10), `2` vent ($50), click or tap a tile to place (tap a part to sell it),
-  `Space` pause, `R` retry. The four keys are also buttons for touch.
-- Goal: have $2,000 before the reactor melts down. You start with $500. Ten ticks a second.
-  Power sells by itself. Spent cells are bought again at 1.5x. Burnt vents are not.
+- Controls: `1` cell ($10), `2` vent ($50), `3` dual cell ($25, after the first goal), click or tap a
+  tile to place (tap a part to sell it), `Space` pause, `R` retry. The keys are also buttons for touch.
+- Goals: have $2,000, then $10,000, before the reactor melts down. You start with $500. Ten ticks a
+  second. Power sells by itself. Spent cells are bought again at 1.5x. Burnt vents are not.
 - A part that burns from heat leaves a red cross on its tile until you put a part back.
 - Each tile shows heat a tick: a cell shows what it makes, a vent shows what it gets / what it sheds
-  (`4.5/4`). Red will burn: a vent over its limit, or a cell with no vent beside it. The numbers come
-  from `compile()`, so they show as soon as a part goes down, before a tick runs.
+  (`4.5/4`). Red will burn: a vent over its limit, or a cell with no vent beside it.
+- The top line shows money a tick from the layout (`+$2/tick`), red at `+$0`.
+- Both forecasts come from `compile()`, so they show as soon as a part goes down, before a tick runs.
 - Rules: `www/js/bare-core.js` (no DOM). Page: `www/bare.html`, `www/js/bare.js`.
-- Proof: `node --test test/bare.test.js`.
+- Proof: `node --test test/bare.test.js`. Bot players: `node tools/bench-bots.mjs [games]`.
 
-## The decision, in numbers
+## The first decision, in numbers
 
-A cell makes (1 + neighbour cells)^2 heat and 1 + neighbour cells power a tick. A `vent1` takes
-4 heat a tick and holds 80 before it burns. The hull keeps all heat that gets to it and melts at 2,000.
+A cell makes (1 + neighbour cells)^2 heat and 1 + neighbour cells power a tick. Bought again at $15
+over a 15-tick life, a cell nets its number of cell neighbours a tick: a lone cell makes nothing.
+A `vent1` takes 4 heat a tick and holds 80 before it burns. The hull keeps all heat that gets to it and
+melts at 2,000.
 
 | Layout | Cost | $2,000 at | Meltdown |
 | --- | --- | --- | --- |
@@ -30,18 +33,47 @@ A cell makes (1 + neighbour cells)^2 heat and 1 + neighbour cells power a tick. 
 A cell with two cell neighbours makes 9 heat and can touch at most two vents (8), so with `vent1` it is
 always red. The layouts that hold are pairs. Pairs can share a row of vents (each gets 1.3 from each side).
 
-A player who starts with one pair and adds pairs as the money comes in (four stages, up to a 2x3 grid of
-pairs) is the fastest of all, and never has a red vent:
-
 | Plan | $2,000 at | Most red vents at one time | Hull at the end |
 | --- | --- | --- | --- |
-| Grow pairs that share vents | tick 324 | 0 | 0 |
+| Grow pairs that share vents, as money allows | tick 324 | 0 | 0 |
 | Line of 3, left alone | tick 475 | 2 | 1,171 |
 | Line of 3, burnt vents put back | tick 550 | 2 | 483 |
 | One pair only | tick 898 | 0 | 0 |
 
-The safe design that the numbers show is also the best design. `test/bare.test.js` keeps it so: if a
-balance change makes the hot line faster than growing pairs, a test fails.
+The safe design that the numbers show is also the fastest. A test fails if a balance change undoes that.
+
+## The second decision: the dual cell
+
+A dual cell (`uranium2`, $25) alone makes 8 heat and nets $1.50 a tick. Two duals side by side always
+melt. So after the first goal the best board changes shape: from pairs to a checkerboard of lone duals
+that share vents. Keep duals a tile off the edge: there a dual has three vents, and they go red.
+
+| From $2,000, empty board | Income when full | $10,000 at | Red |
+| --- | --- | --- | --- |
+| Fill with pairs | $20/tick | tick 502 | 0 |
+| Dual checkerboard, off the edges | $22.50/tick | tick 444 | 0 |
+| Dual checkerboard, on the edges | - | melts at 98 | 23 |
+
+The gain is about 12%. A test fails if the dual checkerboard stops beating pairs.
+
+Heat exchangers were measured and left out. They make dense layouts hold, but earn no more per tile
+than pairs, and the heat forecast does not follow heat through them: a dual line with exchangers showed
+no red, then burnt 31 parts and melted.
+
+## Bot players (a stand-in for a playtest, not a person)
+
+`tools/bench-bots.mjs`: each bot gets the same random ideas (an empty tile beside the build, cell or
+vent, one every half second) for 200 seeded games of up to 5 minutes.
+
+| Bot | Won | Melted | Out of time |
+| --- | --- | --- | --- |
+| Blind: places every idea it can pay for | 0 | 200 | 0 |
+| Reads red: takes back any idea that turns a number red | 135 | 0 | 65 |
+
+All 65 games out of time were grids of lone cells: safe, and earning nothing. At tick 600 the money line
+read `+$0` in all 65, and was positive in 132 of the 133 games that won after tick 600. A third bot that
+also obeyed the money line was tried and dropped: with random ideas, strict rules mostly measured the
+rules (it won fewer games than "reads red").
 
 ## Runs in Chrome (2026-12-16, real clicks and keys, sound off)
 
@@ -51,22 +83,25 @@ balance change makes the hot line faster than growing pairs, a test fails.
 | Recovery | `R` | Tick 0, $500, empty grid. A tap during the meltdown screen does nothing. |
 | B | Line of 3 in row 6, columns 4-6, then 8 vents | Goal at tick 476, 48 s, no meltdown. 10.0 ticks/s. |
 | B, at tick 200 | Two vents on the middle cell burnt at ~155 | Both tiles marked. Two taps with `2` put vents back and clear the marks. |
-| Heat numbers | Each layout placed while paused at tick 0 | Rush: all 8 vents red `4.5/4`. Line: only the 2 middle vents red `4.5/4`, the other 6 green `1.3/4`. A cell alone: red. |
+| Heat numbers | Each layout placed while paused at tick 0 | Rush: all 8 vents red `4.5/4`. Line: only the 2 middle vents red. A cell alone: red. |
+| Money line | 3 lone cells, then a pair | `+$0/tick` in red, then `+$2/tick`. A pair measured 2.03 a tick. |
+| Stage 2 | Money set just under each goal | `3` locked before $2,000, shown after. A lone dual reads `8`, its vents `2/4`. At $10,000 both goal ticks show. `R` locks the dual again. |
 
 ## Not checked
 
 - Phone touch on a real device, and the APK (the page is in `www/`, so it ships as an asset, but the
   Activity opens `index.html` only).
 - Frame time. Only the tick rate was measured (10.0-10.1 a second over 48 s).
-- A new player. Every run here was scripted by someone who knew the numbers.
+- A person. Bots and scripts know the rules or follow fixed ones. Nothing here says whether the numbers
+  are read, or whether the second stage is fun.
+- Stage 2 played start to end in real time. The browser check set the money just under each goal.
 
 ## Next single change
 
-No more changes from scripts: every run so far came from someone who knew the numbers. The next test
-is a person. Give them the launch line and the controls and nothing else. Watch for three things:
+The next useful test is still a person, with the three questions: do they read the numbers before the
+first meltdown, do they find pairs by the second try, and do they rebuild for the dual cell or keep pairs?
 
-1. Do they read the numbers before the first meltdown, or only after it?
-2. Do they find pairs by the second try?
-3. After the goal, do they keep playing? Nothing new is left to decide then. If they stop, the next
-   design change is a second decision after the goal (for example `vent2`, which sheds more and costs
-   more), not more polish on this one.
+Without one, the next measured change: the 12% gain of the dual board can be too small to be worth a
+rebuild. Measure whether a player who adds duals in the free space (keeping the pairs) does as well as
+one who rebuilds. If keeping pairs is as good, the second decision is not a decision, and the dual's
+numbers need a change.

@@ -16,9 +16,20 @@ import { tick, compile, tileAt, sellValue, spill, remove, rebuyPrice } from "./s
 
 export const PALETTE = ["uranium1", "vent1"];
 export const START_MONEY = 500;
-// Above what any layout makes before its vents give out: only a reactor that
-// holds gets here.
-export const GOAL = 2000;
+// Two goals. The first is above what any layout makes before its vents give
+// out: only a reactor that holds gets there, and pairs get there fastest.
+// It unlocks the dual cell, which pays alone (a lone uranium1 makes nothing)
+// but melts in pairs: the best board turns from pairs into a checkerboard of
+// lone duals, kept a tile off the edge, where a dual has only three vents.
+// From $2,000 on an empty board, that reaches $10,000 at tick ~444 against
+// ~502 for a board of pairs. Exchangers stay out: heatLoad() does not follow
+// heat through them, and a forecast that misses a burn is worse than none.
+export const STAGES = [
+	{ goal: 2000, unlocks: "uranium2" },
+	{ goal: 10000 },
+];
+export const GOAL = STAGES[0].goal;
+export const FINAL_GOAL = STAGES.at(-1).goal;
 // Ten ticks a second: a layout that holds reaches the goal in under a minute,
 // and a rush melts in about twenty seconds.
 export const TICK_MS = 100;
@@ -35,15 +46,27 @@ export function newBench() {
 	compile(s);
 	// Scorched: tiles whose part burnt out, marked until something goes back on
 	// them. The burn itself lasts one beat; the gap it leaves has to be seen.
-	return { s, ticks: 0, won: null, lost: null, burnt: [], scorched: new Set() };
+	// won: the tick of the first goal; done: of the last; stage: goals met.
+	return { s, ticks: 0, stage: 0, won: null, done: null, lost: null, burnt: [], scorched: new Set() };
 }
+
+/** The money the player is playing for now (the last goal once all are met). */
+export const goalOf = (b) => STAGES[Math.min(b.stage, STAGES.length - 1)].goal;
+
+/** Whether a part can go on the board yet. */
+export const usable = (b, id) =>
+	PALETTE.includes(id) || STAGES.slice(0, b.stage).some((st) => st.unlocks === id);
 
 /** One beat. Returns the indices of tiles whose part burnt out this beat. */
 export function step(b) {
 	if (b.lost) return [];
 	tick(b.s);
 	b.ticks++;
-	if (b.won == null && b.s.money >= GOAL) b.won = b.ticks;
+	while (b.stage < STAGES.length && b.s.money >= STAGES[b.stage].goal) {
+		if (b.stage === 0) b.won = b.ticks;
+		b.stage++;
+		if (b.stage === STAGES.length) b.done = b.ticks;
+	}
 	if (b.s.hasMeltedDown) b.lost = b.ticks;
 	b.burnt = b.s.exploded.slice();
 	// A meltdown takes everything at once; the grid says so by itself.
@@ -62,6 +85,7 @@ export function tap(b, r, c, id) {
 		compile(b.s);
 		return "sold";
 	}
+	if (!usable(b, id)) return "locked";
 	const p = b.s.stats.get(id);
 	if (b.s.money < p.cost) return "poor";
 	place(b.s, r, c, id);

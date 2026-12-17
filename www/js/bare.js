@@ -1,5 +1,5 @@
 // The bare bench page: draw the core, take taps and keys. Rules live in bare-core.js.
-import { newBench, step, tap, heatLoad, incomeRate, meltLine, GOAL, TICK_MS } from "./bare-core.js";
+import { newBench, step, tap, heatLoad, incomeRate, usable, goalOf, meltLine, GOAL, TICK_MS } from "./bare-core.js";
 import { tileAt, ROWS, COLS } from "./sim.js";
 import { artFor } from "./art.js";
 // Whole dollars: on the bench money stays in the thousands, where "$1.609K"
@@ -33,6 +33,7 @@ for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
 }
 
 function choose(id) {
+	if (!usable(b, id)) return;
 	chosen = id;
 	for (const k of document.querySelectorAll("[data-part]")) k.classList.toggle("on", k.dataset.part === id);
 }
@@ -41,6 +42,7 @@ for (const k of document.querySelectorAll("[data-part]")) k.onclick = () => choo
 function retry() {
 	b = newBench();
 	paused = false;
+	if (!usable(b, chosen)) choose("uranium1");
 	draw();
 }
 function togglePause() {
@@ -53,6 +55,7 @@ addEventListener("keydown", (e) => {
 	if (e.repeat) return;
 	if (e.key === "1") choose("uranium1");
 	else if (e.key === "2") choose("vent1");
+	else if (e.key === "3") choose("uranium2");
 	else if (e.key === "r" || e.key === "R") retry();
 	else if (e.key === " ") { e.preventDefault(); togglePause(); }
 });
@@ -67,12 +70,15 @@ function draw() {
 	$("#tick").textContent = `tick ${b.ticks}${paused ? " (paused)" : ""}`;
 	$("#hull i").style.width = `${Math.min(100, (s.heat / meltLine(s)) * 100)}%`;
 	const goal = $("#goal");
-	goal.className = b.lost ? "lost" : b.won ? "won" : "";
+	goal.className = b.lost ? "lost" : b.done ? "won" : "";
 	goal.textContent = b.lost
 		? `Meltdown at tick ${b.lost} with $${fmt(s.money)}. Press R or tap Retry.`
-		: b.won
-			? `Goal reached at tick ${b.won}. Keep it running, or press R to try a new layout.`
-			: `Reach $${fmt(GOAL)} before the reactor melts down.`;
+		: b.done
+			? `All goals reached: $${fmt(GOAL)} at tick ${b.won}, $${fmt(goalOf(b))} at tick ${b.done}. Press R to try for a faster run.`
+			: b.won
+				? `$${fmt(GOAL)} at tick ${b.won}. Dual cell unlocked (3): it pays alone. Now reach $${fmt(goalOf(b))}.`
+				: `Reach $${fmt(GOAL)} before the reactor melts down.`;
+	for (const k of document.querySelectorAll("[data-part]")) k.hidden = !usable(b, k.dataset.part);
 	document.body.classList.toggle("melted", !!b.lost);
 	const load = heatLoad(b);
 	for (let i = 0; i < cells.length; i++) {

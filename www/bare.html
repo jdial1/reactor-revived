@@ -30,7 +30,8 @@
 	.t.scorched { background: #2a1208; outline: 2px solid #c33; outline-offset: -2px; }
 	.t.scorched::after { content: "\2715"; position: absolute; inset: 0; display: grid; place-items: center;
 		color: #e55; font-size: 1.4em; pointer-events: none; }
-	#keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+	#keys { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+	#keys button[hidden] { display: none; }
 	#keys button { padding: 10px 0; background: #222; color: #ddd; border: 1px solid #444; font: inherit; }
 	#keys button.on { border-color: #fc6; color: #fc6; }
 	.melted #grid { opacity: .4; }
@@ -44,11 +45,12 @@
 	<div id="keys">
 		<button data-part="uranium1">1 Cell $10</button>
 		<button data-part="vent1">2 Vent $50</button>
+		<button data-part="uranium2" hidden>3 Dual $25</button>
 		<button id="pause">Space Pause</button>
 		<button id="retry">R Retry</button>
 	</div>
 	<small>Tap an empty tile to place the chosen part. Tap a part to sell it. Cells beside cells make more power and much more heat.
 		The numbers are heat a tick: a cell shows what it makes, a vent shows what it gets / what it sheds. Red will burn.
-		The top line shows money a tick. A cell with no cell beside it makes nothing.</small>
+		The top line shows money a tick. A 1 Cell with no cell beside it makes nothing.</small>
 </main>
 <script type="module" src="js/bare.js"></script>
