@@ -2,7 +2,9 @@
 import { newBench, step, tap, meltLine, GOAL, TICK_MS } from "./bare-core.js";
 import { tileAt, ROWS, COLS } from "./sim.js";
 import { artFor } from "./art.js";
-import { fmt } from "./fmt.js";
+// Whole dollars: on the bench money stays in the thousands, where "$1.609K"
+// reads slower than "$1,609".
+const fmt = (n) => Math.floor(n).toLocaleString("en-US");
 
 const $ = (q) => document.querySelector(q);
 let b = newBench();
@@ -75,6 +77,7 @@ function draw() {
 		if (p && img.dataset.id !== t.id) { img.src = artFor(p); img.dataset.id = t.id; }
 		el.children[1].style.opacity = p?.containment ? Math.min(0.8, t.heatContained / p.containment) : 0;
 		el.children[2].style.width = p?.ticks ? `${(t.ticks / p.ticks) * 100}%` : "0";
+		el.classList.toggle("scorched", b.scorched.has(i));
 	}
 }
 

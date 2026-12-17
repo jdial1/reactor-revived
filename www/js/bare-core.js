@@ -32,7 +32,9 @@ export function newBench() {
 	s.autoSellMul = 1;
 	s.perpetual.add("uranium");
 	compile(s);
-	return { s, ticks: 0, won: null, lost: null, burnt: [] };
+	// Scorched: tiles whose part burnt out, marked until something goes back on
+	// them. The burn itself lasts one beat; the gap it leaves has to be seen.
+	return { s, ticks: 0, won: null, lost: null, burnt: [], scorched: new Set() };
 }
 
 /** One beat. Returns the indices of tiles whose part burnt out this beat. */
@@ -43,6 +45,8 @@ export function step(b) {
 	if (b.won == null && b.s.money >= GOAL) b.won = b.ticks;
 	if (b.s.hasMeltedDown) b.lost = b.ticks;
 	b.burnt = b.s.exploded.slice();
+	// A meltdown takes everything at once; the grid says so by itself.
+	if (!b.lost) for (const i of b.burnt) if (!b.s.tiles[i].id) b.scorched.add(i);
 	return b.burnt;
 }
 
@@ -60,6 +64,7 @@ export function tap(b, r, c, id) {
 	const p = b.s.stats.get(id);
 	if (b.s.money < p.cost) return "poor";
 	place(b.s, r, c, id);
+	b.scorched.delete(r * b.s.cols + c);
 	return "placed";
 }
 

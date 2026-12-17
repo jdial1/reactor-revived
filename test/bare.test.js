@@ -38,6 +38,23 @@ test("a line of three that its vents can hold reaches the goal", () => {
 	assert.equal(b.lost, null, "and has not melted");
 });
 
+test("a burnt vent leaves its tile scorched until a part goes back on it", () => {
+	const b = newBench();
+	for (const [r, c] of LINE) tap(b, r, c, "uranium1");
+	for (const [r, c] of LINE_VENTS) tap(b, r, c, "vent1");
+	while (!b.scorched.size && b.ticks < 400) step(b);
+	assert.ok(b.scorched.size, "the vents beside the middle cell burn");
+	const burnt = [...b.scorched];
+	// The two vents on the middle cell, which take 9 heat a tick between them.
+	assert.deepEqual(burnt.sort((x, y) => x - y), [4 * 8 + 4, 6 * 8 + 4]);
+	// Spent cells are bought again and never scorch.
+	for (let n = 0; n < 50; n++) step(b);
+	assert.deepEqual([...b.scorched].sort((x, y) => x - y), burnt);
+	assert.equal(tap(b, 4, 4, "vent1"), "placed");
+	assert.deepEqual([...b.scorched], [6 * 8 + 4]);
+	assert.equal(newBench().scorched.size, 0, "a retry starts clean");
+});
+
 test("lone cells are safe and earn nothing", () => {
 	const b = run([[2, 1], [2, 5], [8, 1], [8, 5]], [], 200);
 	assert.equal(b.lost, null);
